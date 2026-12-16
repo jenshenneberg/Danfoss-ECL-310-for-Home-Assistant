@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **A230.1 profile** for a single weather-compensated heating circuit without DHW: outdoor, flow and
+  return temperature, the calculated flow target, pump P1, valve M1, relay P2 (Schedule 2), limits and
+  read-backs, and both weekly programs as day sensors. The room setpoints, the heat curve slope (0.1 to
+  4.0) and the six curve points are writable. Setup checks for application key 230 and subtype 1. The
+  registers follow the parameter table of the Danfoss A230 operating guide and were read back from one
+  controller.
+
 ## [1.4.0-beta.8] - 2026-12-15
 
 Pre-release. The weekly program of P330.7 was read from the controller's interface but not yet

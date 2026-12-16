@@ -9,8 +9,8 @@
 ![Danfoss ECL 310](custom_components/danfoss_ecl310/brand/logo.png)
 
 A custom integration for Home Assistant that monitors and controls a Danfoss ECL Comfort 310
-district heating controller over Modbus TCP. Two applications are supported, **A247.1** (default)
-and **P330.7**, selected when the integration is added.
+district heating controller over Modbus TCP. Three applications are supported, **A247.1** (default),
+**P330.7** and **A230.1**, selected when the integration is added.
 
 ## Features
 
@@ -45,12 +45,13 @@ unit is not part of the setup form.
 | --- | --- | --- |
 | **A247.1** | One heating circuit and one DHW circuit | 69 register sensors, 14 weekly-program sensors, 3 valve movement sensors, 56 number entities, 12 switch entities, 84 weekly-program time entities, 3 polling interval entities |
 | **P330.7** | A master circuit with two heating circuits, no DHW | 91 sensors, 14 weekly-program sensors, 3 valve movement sensors, 4 number entities, 2 select entities, 84 weekly-program time entities, 3 polling interval entities |
+| **A230.1** | One heating circuit, no DHW | 54 register sensors, 14 weekly-program sensors, 1 valve movement sensor, 9 number entities, 3 polling interval entities |
 
 A247.1 is the default. An entry created before the application became selectable carries no
 application value and is treated as A247.1, so existing installs need no migration and keep their
 entity IDs.
 
-When P330.7 is selected, setup reads the application key (register 2060) and the subtype (register
+When P330.7 or A230.1 is selected, setup reads the application key (register 2060) and the subtype (register
 2061) and refuses a controller that reports different values. The application is fixed for the life
 of an entry, because the entities are created from its register map: reconfigure changes the address
 only, and refuses a controller that runs another application.
@@ -59,6 +60,14 @@ Application notes:
 
 - P330.7 was verified on one controller with firmware 2.04 and application version 3. Other P330
   subtypes are not covered; adding one means adding a profile in `applications.py`.
+- The A230.1 registers follow the parameter table of the Danfoss A230 operating guide (section 7.8,
+  subtype 1) and were read back from one controller with firmware 2.00 and application version 8. Only
+  the room setpoints, the heat curve slope and the six curve points are writable.
+  Relay P2 is not a circuit pump on this application: it follows Schedule 2 of the common controller
+  settings. The other A230 subtypes are not covered.
+- On A230.1 the weekly programs of the heating circuit (1) and relay P2 (2) are shown by the day
+  sensors, without editable cells. The `import_weekly_program` action accepts both, but writing them
+  has not been tested on this application.
 - The optional P330.7 room sensors S13/S14 and the ECA 30 room unit are disabled by default. An
   unconnected sensor reads about 192 °C, which the controller's own display shows as `--`.
 - Valve movement is reported by the controller as pulses of about a second, so at the default polling
@@ -385,6 +394,7 @@ so related values are not all on one page.
 | **Master Circuit** (P330.7) | S3/S5, pump P1, valve M1 and the master limits |
 | **Heating Circuit 1 / 2** (P330.7) | Flow and return sensors, pump, valve, mode select, setpoints, heat curve and limits |
 | **Meters** (P330.7) | M-Bus meters 1 and 2 |
+| **Controls**, **Sensors**, **Pumps** (A230.1) | Setpoints and heat curve; temperatures, mode and valve M1; pump P1 and relay P2 |
 | **Configuration** | The polling interval entities, the weekly program (sensors and the 84 editable time cells) and the controller-wide switches |
 | **Diagnostics** | Limits, setpoint read-backs and system information |
 
@@ -451,7 +461,7 @@ dashboard with sample data is in [dashboards/preview/index.html](dashboards/prev
 
 ## Register maps
 
-The A247.1 register map lives in `const.py`; the application profiles, including P330.7, live in
+The A247.1 register map lives in `const.py`; the application profiles, including P330.7 and A230.1, live in
 `applications.py`. Both describe entities as dictionaries, so adding or changing a sensor needs no
 change to the entity code:
 
@@ -519,7 +529,7 @@ logger:
   **Settings** > **Devices & Services** > **Entities**.
 - **A setpoint has no effect at the top of its range:** the configured ranges are defaults for the
   application. Check the permitted range in the controller and adjust `min`/`max` in `const.py`
-  (A247.1) or `applications.py` (P330.7).
+  (A247.1) or `applications.py` (P330.7 and A230.1).
 - **The weekly-program cells and day sensors are always unavailable:** the controller is not
   answering the weekly-program block. It is not part of the documented parameter list, so it is read
   on its own and cannot affect any other entity. Check debug logging for the block that fails.
@@ -543,7 +553,7 @@ follows the Home Assistant user profile.
 | `__init__.py` | Entry setup, the four coordinators, the controller and its child devices |
 | `device.py` | Register model, block planning, decoding and writes; no Home Assistant imports |
 | `const.py` | The A247.1 register map, entity descriptions and polling intervals |
-| `applications.py` | Application profiles (A247.1, P330.7) and the P330.7 register map |
+| `applications.py` | Application profiles (A247.1, P330.7, A230.1) and the P330.7 and A230.1 register maps |
 | `sensor.py` | Sensor, valve movement and weekly program entities |
 | `number.py` | Writable setpoints and the polling interval entities |
 | `switch.py` | Writable OFF/ON parameters |
