@@ -21,10 +21,11 @@
       },
       "reconfigure": {
         "title": "Aggiorna il Danfoss ECL 310",
-        "description": "Modifica l'indirizzo su cui è raggiungibile il regolatore.",
+        "description": "Modifica l'indirizzo su cui è raggiungibile il regolatore o la sua applicazione.",
         "data": {
           "host": "Indirizzo IP",
-          "port": "Porta"
+          "port": "Porta",
+          "application": "Applicazione"
         }
       }
     }

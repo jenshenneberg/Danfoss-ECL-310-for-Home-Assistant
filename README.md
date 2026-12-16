@@ -52,9 +52,10 @@ application value and is treated as A247.1, so existing installs need no migrati
 entity IDs.
 
 When P330.7 or A230.1 is selected, setup reads the application key (register 2060) and the subtype (register
-2061) and refuses a controller that reports different values. The application is fixed for the life
-of an entry, because the entities are created from its register map: reconfigure changes the address
-only, and refuses a controller that runs another application.
+2061) and refuses a controller that reports different values. **Reconfigure** changes the
+address or the application, and refuses a controller that runs another application than the one
+selected. Entities the two applications share keep their entity ID, name and history; the ones the
+new application does not have are left in the entity registry and can be deleted there.
 
 Application notes:
 

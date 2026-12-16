@@ -37,6 +37,17 @@ _LOGGER = logging.getLogger(__name__)
 
 CONF_NAME: Final = "name"
 
+#: Drop-down with every application profile.
+APPLICATION_SELECTOR: Final = SelectSelector(
+    SelectSelectorConfig(
+        options=[
+            SelectOptionDict(value=key, label=application.name)
+            for key, application in APPLICATIONS.items()
+        ],
+        mode=SelectSelectorMode.DROPDOWN,
+    )
+)
+
 #: The operating mode of the heating circuit proves the controller answers on
 #: the given host and port. The application key and subtype identify the loaded
 #: application, so a wrong selection can be caught during setup.
@@ -127,7 +138,7 @@ class DanfossEcl310ConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Change the controller's address without recreating the entry."""
+        """Change the address or the application without recreating the entry."""
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
 
@@ -140,18 +151,17 @@ class DanfossEcl310ConfigFlow(ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected error while probing the controller")
                 errors["base"] = "unknown"
             else:
-                # The application is not changeable here: entities are tied to
-                # the register map they were created with. Pointing the entry at
-                # a controller that runs a different application is refused.
-                if _application_matches(
-                    entry.data.get(CONF_APPLICATION, DEFAULT_APPLICATION), probed
-                ):
+                # Entities that mean the same share their unique id between the
+                # profiles, so they keep their entity id, name and history when
+                # the application changes. Entities the new profile does not
+                # have stay in the registry until the user removes them.
+                if _application_matches(user_input[CONF_APPLICATION], probed):
                     return self.async_update_reload_and_abort(
                         entry,
                         unique_id=user_input[CONF_HOST],
                         data_updates=user_input,
                     )
-                errors["base"] = "application_mismatch"
+                errors[CONF_APPLICATION] = "application_mismatch"
 
         return self.async_show_form(
             step_id="reconfigure",
@@ -159,6 +169,10 @@ class DanfossEcl310ConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_HOST, default=entry.data[CONF_HOST]): str,
                     vol.Required(CONF_PORT, default=entry.data[CONF_PORT]): cv.port,
+                    vol.Required(
+                        CONF_APPLICATION,
+                        default=entry.data.get(CONF_APPLICATION, DEFAULT_APPLICATION),
+                    ): APPLICATION_SELECTOR,
                 }
             ),
             errors=errors,
@@ -176,15 +190,7 @@ class DanfossEcl310ConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_PORT, default=DEFAULT_PORT): cv.port,
                 vol.Required(
                     CONF_APPLICATION, default=DEFAULT_APPLICATION
-                ): SelectSelector(
-                    SelectSelectorConfig(
-                        options=[
-                            SelectOptionDict(value=key, label=application.name)
-                            for key, application in APPLICATIONS.items()
-                        ],
-                        mode=SelectSelectorMode.DROPDOWN,
-                    )
-                ),
+                ): APPLICATION_SELECTOR,
                 vol.Optional(CONF_NAME, default=self._default_name()): str,
             }
         )

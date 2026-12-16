@@ -21,10 +21,11 @@
       },
       "reconfigure": {
         "title": "Danfoss ECL 310 aktualisieren",
-        "description": "Ändere die Adresse, unter der der Regler erreichbar ist.",
+        "description": "Ändere die Adresse, unter der der Regler erreichbar ist, oder die Applikation.",
         "data": {
           "host": "IP Adresse",
-          "port": "Port"
+          "port": "Port",
+          "application": "Applikation"
         }
       }
     }

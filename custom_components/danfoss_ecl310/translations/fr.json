@@ -21,10 +21,11 @@
       },
       "reconfigure": {
         "title": "Mettre à jour le Danfoss ECL 310",
-        "description": "Modifiez l'adresse à laquelle le régulateur est joignable.",
+        "description": "Modifiez l'adresse à laquelle le régulateur est joignable, ou son application.",
         "data": {
           "host": "Adresse IP",
-          "port": "Port"
+          "port": "Port",
+          "application": "Application"
         }
       }
     }
